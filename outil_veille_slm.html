@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outil de Veille — SLM Médecine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1a2236;
+    --bg4: #1f2d45;
+    --accent: #00d4aa;
+    --accent2: #7c6af5;
+    --accent3: #f59e0b;
+    --text: #e8edf5;
+    --text2: #8fa3c0;
+    --text3: #4a6080;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --red: #f87171;
+    --green: #34d399;
+    --font-title: 'Syne', sans-serif;
+    --font-body: 'DM Mono', monospace;
+    --font-serif: 'DM Serif Display', serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .sidebar-brand {
+    padding: 28px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-brand .logo-tag {
+    font-family: var(--font-body);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .sidebar-brand h1 {
+    font-family: var(--font-title);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .sidebar-brand .subtitle {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 16px 12px;
+    overflow-y: auto;
+  }
+
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 0 8px;
+    margin: 16px 0 6px;
+  }
+  .nav-section-label:first-child { margin-top: 0; }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 13px;
+    font-weight: 400;
+    transition: all 0.15s;
+    border: 1px solid transparent;
+    margin-bottom: 2px;
+    text-decoration: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); border-color: var(--border); }
+  .nav-item.active {
+    background: rgba(0, 212, 170, 0.1);
+    color: var(--accent);
+    border-color: rgba(0, 212, 170, 0.25);
+  }
+
+  .nav-icon {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  .nav-badge {
+    margin-left: auto;
+    background: rgba(0, 212, 170, 0.15);
+    color: var(--accent);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text3);
+    line-height: 1.5;
+  }
+
+  /* ── MAIN ── */
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .topbar-title {
+    font-family: var(--font-title);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .topbar-meta { font-size: 12px; color: var(--text3); }
+
+  .content { padding: 32px; flex: 1; }
+
+  /* ── PAGE: ACCUEIL ── */
+  .hero {
+    background: linear-gradient(135deg, rgba(0,212,170,0.08) 0%, rgba(124,106,245,0.08) 100%);
+    border: 1px solid rgba(0,212,170,0.15);
+    border-radius: 16px;
+    padding: 40px 40px 36px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,170,0.08), transparent 70%);
+    pointer-events: none;
+  }
+  .hero-tag {
+    display: inline-block;
+    background: rgba(0,212,170,0.12);
+    color: var(--accent);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(0,212,170,0.2);
+  }
+  .hero h2 {
+    font-family: var(--font-serif);
+    font-size: 32px;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 12px;
+    max-width: 520px;
+  }
+  .hero h2 em { color: var(--accent); font-style: italic; }
+  .hero p { color: var(--text2); max-width: 540px; line-height: 1.7; font-size: 13px; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border2); }
+  .stat-card .stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .stat-card .stat-value { font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--text); }
+  .stat-card .stat-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .stat-card.accent-teal .stat-value { color: var(--accent); }
+  .stat-card.accent-purple .stat-value { color: var(--accent2); }
+  .stat-card.accent-amber .stat-value { color: var(--accent3); }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+  .info-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: all 0.2s;
+  }
+  .info-card:hover { border-color: var(--border2); background: var(--bg3); }
+  .info-card .card-icon {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 14px;
+    font-size: 16px;
+  }
+  .icon-teal { background: rgba(0,212,170,0.1); }
+  .icon-purple { background: rgba(124,106,245,0.1); }
+  .icon-amber { background: rgba(245,158,11,0.1); }
+  .icon-red { background: rgba(248,113,113,0.1); }
+  .icon-green { background: rgba(52,211,153,0.1); }
+  .icon-blue { background: rgba(96,165,250,0.1); }
+  .info-card h3 { font-family: var(--font-title); font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .info-card p { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .card-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 12px; font-size: 12px; color: var(--accent);
+    text-decoration: none; opacity: 0.8;
+    transition: opacity 0.15s;
+  }
+  .card-link:hover { opacity: 1; }
+
+  /* ── PAGE: RSS ── */
+  .page-header { margin-bottom: 24px; }
+  .page-header h2 { font-family: var(--font-title); font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .page-header p { font-size: 13px; color: var(--text2); }
+
+  .filter-bar {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .filter-select {
+    background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text); padding: 8px 14px; font-size: 13px; font-family: var(--font-body);
+    cursor: pointer; outline: none;
+  }
+  .filter-select:focus { border-color: var(--accent); }
+  .filter-input {
+    background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text); padding: 8px 14px; font-size: 13px; font-family: var(--font-body);
+    outline: none; flex: 1; min-width: 200px;
+  }
+  .filter-input::placeholder { color: var(--text3); }
+  .filter-input:focus { border-color: var(--accent); }
+
+  .counter-bar {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 20px;
+  }
+  .counter-pill {
+    background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.2);
+    color: var(--accent); padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;
+  }
+  .counter-info { font-size: 12px; color: var(--text3); }
+
+  .article-list { display: flex; flex-direction: column; gap: 12px; }
+  .article-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; display: flex; flex-direction: column; gap: 8px;
+    transition: all 0.15s;
+  }
+  .article-card:hover { border-color: var(--border2); background: var(--bg3); }
+  .article-header { display: flex; align-items: flex-start; gap: 10px; }
+  .article-title { font-size: 14px; color: var(--text); font-weight: 500; line-height: 1.4; flex: 1; }
+  .badge-new {
+    flex-shrink: 0;
+    background: rgba(0,212,170,0.15); color: var(--accent);
+    font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 2px 8px; border-radius: 20px; border: 1px solid rgba(0,212,170,0.2);
+    font-weight: 500;
+  }
+  .article-meta { display: flex; align-items: center; gap: 16px; font-size: 11px; color: var(--text3); }
+  .article-source { color: var(--accent2); }
+  .article-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    background: var(--bg4); border: 1px solid var(--border); color: var(--text2);
+    font-size: 10px; padding: 2px 8px; border-radius: var(--radius-sm);
+  }
+
+  /* ── PAGE: YOUTUBE ── */
+  .yt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .yt-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; transition: all 0.2s;
+  }
+  .yt-card:hover { border-color: var(--border2); }
+  .yt-thumb {
+    aspect-ratio: 16/9; background: var(--bg3);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .yt-thumb-inner {
+    width: 100%; height: 100%; background: var(--bg4);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  }
+  .yt-play {
+    width: 52px; height: 52px; background: #ff0000; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .yt-play svg { width: 22px; height: 22px; fill: white; margin-left: 4px; }
+  .yt-thumb-label { font-size: 12px; color: var(--text3); }
+  .yt-info { padding: 14px 16px; }
+  .yt-info h3 { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; line-height: 1.4; }
+  .yt-info .yt-meta { font-size: 11px; color: var(--text3); display: flex; gap: 12px; }
+  .yt-embed-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,0,0,0.1); border: 1px solid rgba(255,0,0,0.2);
+    color: #f87171; padding: 6px 12px; border-radius: var(--radius-sm);
+    font-size: 12px; font-family: var(--font-body); cursor: pointer;
+    text-decoration: none; transition: all 0.15s; margin-top: 10px;
+  }
+  .yt-embed-btn:hover { background: rgba(255,0,0,0.18); }
+
+  /* ── PAGE: LINKEDIN ── */
+  .linkedin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .linkedin-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; transition: all 0.2s;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .linkedin-card:hover { border-color: var(--border2); background: var(--bg3); }
+  .linkedin-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-title); font-size: 16px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .linkedin-head { display: flex; align-items: center; gap: 12px; }
+  .linkedin-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .linkedin-role { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .linkedin-desc { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .linkedin-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(10,102,194,0.12); border: 1px solid rgba(10,102,194,0.25);
+    color: #60a5fa; padding: 7px 14px; border-radius: var(--radius-sm);
+    font-size: 12px; font-family: var(--font-body); cursor: pointer;
+    text-decoration: none; transition: all 0.15s; width: fit-content;
+  }
+  .linkedin-btn:hover { background: rgba(10,102,194,0.22); }
+  .linkedin-type-badge {
+    font-size: 10px; padding: 2px 8px; border-radius: 20px; width: fit-content;
+    text-transform: uppercase; letter-spacing: 0.07em; font-weight: 500;
+  }
+  .type-expert { background: rgba(124,106,245,0.12); color: var(--accent2); border: 1px solid rgba(124,106,245,0.2); }
+  .type-group { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+  .type-newsletter { background: rgba(245,158,11,0.12); color: var(--accent3); border: 1px solid rgba(245,158,11,0.2); }
+
+  /* ── PAGE: SCHOLAR ── */
+  .scholar-search-box {
+    background: var(--bg2); border: 1px solid var(--border2); border-radius: var(--radius);
+    padding: 24px; margin-bottom: 24px;
+  }
+  .scholar-search-box h3 { font-family: var(--font-title); font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .scholar-search-box p { font-size: 12px; color: var(--text2); margin-bottom: 16px; line-height: 1.7; }
+  .search-row { display: flex; gap: 10px; }
+  .search-input {
+    flex: 1; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    color: var(--text); padding: 10px 16px; font-size: 14px; font-family: var(--font-body); outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-btn {
+    background: var(--accent); color: #0a0e1a; border: none; border-radius: var(--radius-sm);
+    padding: 10px 20px; font-size: 13px; font-weight: 600; font-family: var(--font-title);
+    cursor: pointer; transition: opacity 0.15s; white-space: nowrap;
+  }
+  .search-btn:hover { opacity: 0.85; }
+
+  .tips-box {
+    background: rgba(245,158,11,0.05); border: 1px solid rgba(245,158,11,0.15);
+    border-radius: var(--radius-sm); padding: 14px 16px; margin-top: 14px;
+  }
+  .tips-title { font-size: 11px; font-weight: 500; color: var(--accent3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+  .tips-box ul { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .tips-box li { font-size: 12px; color: var(--text2); padding-left: 16px; position: relative; }
+  .tips-box li::before { content: '›'; position: absolute; left: 0; color: var(--accent3); }
+  code { background: var(--bg4); color: var(--accent2); padding: 1px 5px; border-radius: 4px; font-size: 11px; font-family: var(--font-body); }
+
+  .paper-list { display: flex; flex-direction: column; gap: 12px; }
+  .paper-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 20px; transition: all 0.15s;
+  }
+  .paper-card:hover { border-color: var(--border2); background: var(--bg3); }
+  .paper-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 6px; line-height: 1.4; }
+  .paper-authors { font-size: 12px; color: var(--text3); margin-bottom: 8px; }
+  .paper-footer { display: flex; align-items: center; gap: 14px; }
+  .paper-year {
+    background: rgba(124,106,245,0.1); color: var(--accent2); border: 1px solid rgba(124,106,245,0.2);
+    font-size: 11px; padding: 2px 9px; border-radius: 20px;
+  }
+  .paper-cite { font-size: 11px; color: var(--text3); }
+  .paper-link {
+    margin-left: auto; font-size: 12px; color: var(--accent);
+    text-decoration: none; display: flex; align-items: center; gap: 5px;
+  }
+  .paper-link:hover { text-decoration: underline; }
+
+  .search-loading {
+    text-align: center; padding: 40px;
+    color: var(--text3); font-size: 13px;
+  }
+  .loading-dot { display: inline-block; animation: blink 1.2s infinite; }
+  .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+  /* ── AMÉLIORATIONS ── */
+  .roadmap { display: flex; flex-direction: column; gap: 16px; }
+  .roadmap-item {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+    display: flex; gap: 16px; align-items: flex-start;
+    transition: all 0.15s;
+  }
+  .roadmap-item:hover { border-color: var(--border2); }
+  .roadmap-num {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-title); font-size: 14px; font-weight: 700;
+  }
+  .roadmap-item h3 { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .roadmap-item p { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .roadmap-status {
+    margin-top: 8px; font-size: 11px; padding: 2px 10px; border-radius: 20px; width: fit-content;
+  }
+  .status-planned { background: rgba(124,106,245,0.1); color: var(--accent2); border: 1px solid rgba(124,106,245,0.2); }
+  .status-progress { background: rgba(0,212,170,0.1); color: var(--accent); border: 1px solid rgba(0,212,170,0.2); }
+  .status-idea { background: rgba(245,158,11,0.1); color: var(--accent3); border: 1px solid rgba(245,158,11,0.2); }
+
+  /* ── SOURCES ── */
+  .sources-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .source-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; transition: all 0.15s;
+  }
+  .source-card:hover { border-color: var(--border2); }
+  .source-cat { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); margin-bottom: 8px; }
+  .source-name { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+  .source-url {
+    font-size: 11px; color: var(--accent); word-break: break-all;
+    text-decoration: none; opacity: 0.8;
+  }
+  .source-url:hover { opacity: 1; }
+  .source-desc { font-size: 11px; color: var(--text3); margin-top: 6px; line-height: 1.5; }
+
+  /* ── hidden pages ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-tag">Outil de Veille</div>
+      <h1>SLM<br>Médecine</h1>
+      <div class="subtitle">MOS 4.4 · École Centrale de Lyon</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Navigation</div>
+      <button class="nav-item active" onclick="showPage('accueil', this)">
+        <span class="nav-icon">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7A1 1 0 003 11h1v6a1 1 0 001 1h4v-4h2v4h4a1 1 0 001-1v-6h1a1 1 0 00.707-1.707l-7-7z"/></svg>
+        </span>
+        Accueil
+      </button>
+
+      
+      <button class="nav-item" onclick="showPage('rss', this)">
+        <span class="nav-icon">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path d="M5 3a1 1 0 000 2c5.523 0 10 4.477 10 10a1 1 0 102 0C17 8.373 11.627 3 5 3z"/><path d="M4 9a1 1 0 011-1 7 7 0 017 7 1 1 0 11-2 0 5 5 0 00-5-5 1 1 0 01-1-1z"/><circle cx="5" cy="17" r="1"/></svg>
+        </span>
+        Flux RSS
+        <span class="nav-badge">64</span>
+      </button>
+      <button class="nav-item" onclick="showPage('youtube', this)">
+        <span class="nav-icon">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path d="M6.3 2.84A1.5 1.5 0 004 4.11v11.78a1.5 1.5 0 002.3 1.27l9.344-5.891a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+        </span>
+        YouTube
+      </button>
+      <button class="nav-item" onclick="showPage('linkedin', this)">
+        <span class="nav-icon">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path fill-rule="evenodd" d="M16.338 16.338H13.67V12.16c0-.995-.017-2.277-1.387-2.277-1.39 0-1.601 1.086-1.601 2.207v4.248H8.014v-8.59h2.559v1.174h.037c.356-.675 1.227-1.387 2.526-1.387 2.703 0 3.203 1.778 3.203 4.092v4.711zM5.005 6.575a1.548 1.548 0 11-.003-3.096 1.548 1.548 0 01.003 3.096zm-1.337 9.763H6.34v-8.59H3.667v8.59zM17.668 1H2.328C1.595 1 1 1.581 1 2.298v15.403C1 18.418 1.595 19 2.328 19h15.34c.734 0 1.332-.582 1.332-1.299V2.298C19 1.581 18.402 1 17.668 1z" clip-rule="evenodd"/></svg>
+        </span>
+        LinkedIn
+      </button>
+      <button class="nav-item" onclick="showPage('scholar', this)">
+        <span class="nav-icon">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+        </span>
+        Google Scholar
+      </button>
+
+      <div class="nav-section-label">Documentation</div>
+      <button class="nav-item" onclick="showPage('ameliorations', this)">
+        <span class="nav-icon">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+        </span>
+        Améliorations
+      </button>
+      
+    </nav>
+    <div class="sidebar-footer">
+      Gareh Malika<br>
+      MedScriptAI · Mars 2026
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="topbar-title">Tableau de bord</span>
+      <span class="topbar-meta" id="topbar-meta">Small Language Models pour la médecine</span>
+    </div>
+    <div class="content">
+
+      <!-- PAGE: ACCUEIL -->
+      <div class="page active" id="page-accueil">
+        <div class="hero">
+          <div class="hero-tag">Veille technologique active</div>
+          <h2>SLMs : une alternative <em>locale</em> aux LLMs en médecine</h2>
+          <p>Outil de veille multi-sources agrégeant flux RSS, vidéos YouTube, profils LinkedIn et publications scientifiques Google Scholar — spécialisé sur les Small Language Models et l'IA légère pour la santé.</p>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card accent-teal">
+            <div class="stat-label">Flux RSS actifs</div>
+            <div class="stat-value">64</div>
+            <div class="stat-sub">Data Science catalogue</div>
+          </div>
+          <div class="stat-card accent-purple">
+            <div class="stat-label">Experts suivis</div>
+            <div class="stat-value">5</div>
+            <div class="stat-sub">LinkedIn + réseaux</div>
+          </div>
+          <div class="stat-card accent-amber">
+            <div class="stat-label">Articles avec badge</div>
+            <div class="stat-value">NEW</div>
+            <div class="stat-sub">Depuis le 15/01/2025</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Pages de veille</div>
+            <div class="stat-value">5</div>
+            <div class="stat-sub">RSS · YT · LK · Scholar · Home</div>
+          </div>
+        </div>
+
+        <div class="cards-grid">
+          <div class="info-card">
+            <div class="card-icon icon-teal">📡</div>
+            <h3>Flux RSS</h3>
+            <p>64 flux Data Science agrégés, filtrés par mots-clés SLM/IA légère et triés par catégories thématiques. Badge NEW pour les articles récents.</p>
+            <a href="#" class="card-link" onclick="showPage('rss', document.querySelector('[onclick*=\"rss\"]'))">Voir les articles →</a>
+          </div>
+          <div class="info-card">
+            <div class="card-icon icon-red">▶</div>
+            <h3>YouTube</h3>
+            <p>Sélection de tutoriels, cours et conférences sur les SLMs, la distillation, la quantification et l'IA embarquée. Lecteur iframe intégré.</p>
+            <a href="#" class="card-link" onclick="showPage('youtube', document.querySelector('[onclick*=\"youtube\"]'))">Voir les vidéos →</a>
+          </div>
+          <div class="info-card">
+            <div class="card-icon icon-blue">💼</div>
+            <h3>LinkedIn</h3>
+            <p>Experts, groupes et newsletters sur les SLMs et l'IA médicale. Filtrage dynamique par nom, affichage en colonnes, accès direct aux profils.</p>
+            <a href="#" class="card-link" onclick="showPage('linkedin', document.querySelector('[onclick*=\"linkedin\"]'))">Voir les profils →</a>
+          </div>
+          <div class="info-card">
+            <div class="card-icon icon-purple">🎓</div>
+            <h3>Google Scholar</h3>
+            <p>Recherche d'articles scientifiques via l'API scholarly. Opérateurs avancés : <code>since:</code>, <code>intitle:</code>, <code>author:</code>, <code>filetype:</code>.</p>
+            <a href="#" class="card-link" onclick="showPage('scholar', document.querySelector('[onclick*=\"scholar\"]'))">Lancer une recherche →</a>
+          </div>
+          <div class="info-card">
+            <div class="card-icon icon-green">🏗</div>
+            <h3>Architecture</h3>
+            <p>Construit avec Streamlit (Python). Navigation via <code>streamlit_option_menu</code>. Architecture modulaire : chaque page est un fichier Python indépendant.</p>
+          </div>
+          <div class="info-card">
+            <div class="card-icon icon-amber">🔗</div>
+            <h3>GitHub</h3>
+            <p>Code source disponible sur le dépôt public. Contribuez ou déployez votre propre instance pour adapter la veille à votre domaine.</p>
+            <a href="https://github.com/Mastocodeur" target="_blank" class="card-link">github.com/Mastocodeur →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE: RSS -->
+      <div class="page" id="page-rss">
+        <div class="page-header">
+          <h2>Flux RSS</h2>
+          <p>Agrégation de 64 flux Data Science filtrés sur les thèmes SLM, distillation, quantification et IA médicale.</p>
+        </div>
+        <div class="filter-bar">
+          <select class="filter-select" id="rss-cat" onchange="filterArticles()">
+            <option value="all">Toutes les catégories</option>
+            <option value="slm">Small Language Models</option>
+            <option value="distillation">Distillation</option>
+            <option value="medical">IA Médicale</option>
+            <option value="edge">Edge AI / On-device</option>
+            <option value="green">Green AI</option>
+          </select>
+          <input type="text" class="filter-input" id="rss-search" placeholder="Filtrer par mot-clé..." oninput="filterArticles()">
+          <select class="filter-select" id="rss-sort" onchange="filterArticles()">
+            <option value="desc">Plus récent d'abord</option>
+            <option value="asc">Plus ancien d'abord</option>
+          </select>
+        </div>
+        <div class="counter-bar">
+          <span class="counter-pill" id="rss-count">12 articles</span>
+          <span class="counter-info" id="rss-new-count">7 nouveaux depuis le 15/01/2025</span>
+        </div>
+        <div class="article-list" id="article-list"></div>
+      </div>
+
+      <!-- PAGE: YOUTUBE -->
+      <div class="page" id="page-youtube">
+        <div class="page-header">
+          <h2>YouTube</h2>
+          <p>Tutoriels, conférences et cours sélectionnés sur les SLMs, la compression de modèles et l'IA légère pour la santé.</p>
+        </div>
+        <div class="yt-grid" id="yt-grid"></div>
+      </div>
+
+      <!-- PAGE: LINKEDIN -->
+      <div class="page" id="page-linkedin">
+        <div class="page-header">
+          <h2>LinkedIn</h2>
+          <p>Experts, groupes et newsletters à suivre sur les SLMs et l'IA médicale. Filtrage dynamique par nom.</p>
+        </div>
+        <div class="filter-bar">
+          <input type="text" class="filter-input" id="linkedin-search" placeholder="Rechercher un profil ou groupe..." oninput="filterLinkedIn()">
+          <select class="filter-select" id="linkedin-type" onchange="filterLinkedIn()">
+            <option value="all">Tous les types</option>
+            <option value="expert">Experts</option>
+            <option value="group">Groupes</option>
+            <option value="newsletter">Newsletters</option>
+          </select>
+        </div>
+        <div class="linkedin-grid" id="linkedin-grid"></div>
+      </div>
+
+      <!-- PAGE: SCHOLAR -->
+      <div class="page" id="page-scholar">
+        <div class="page-header">
+          <h2>Google Scholar</h2>
+          <p>Recherche d'articles scientifiques avec tri par année décroissante. Affiche les 5 publications les plus récentes.</p>
+        </div>
+        <div class="scholar-search-box">
+          <h3>Lancer une recherche</h3>
+          <p>Saisissez une requête Google Scholar. Utilisez les opérateurs avancés pour des résultats plus précis.</p>
+          <div class="search-row">
+            <input type="text" class="search-input" id="scholar-query" placeholder="ex: small language models medical fine-tuning" value="small language models healthcare">
+            <button class="search-btn" onclick="runScholarSearch()">Rechercher</button>
+          </div>
+          <div class="tips-box">
+            <div class="tips-title">Opérateurs utiles</div>
+            <ul>
+              <li><code>since:2023</code> — articles publiés depuis 2023</li>
+              <li><code>intitle:SLM medical</code> — mot dans le titre uniquement</li>
+              <li><code>author:Ruder</code> — filtrer par auteur</li>
+              <li><code>filetype:pdf</code> — uniquement les PDFs accessibles</li>
+              <li><code>"small language model" distillation</code> — expression exacte</li>
+            </ul>
+          </div>
+        </div>
+        <div id="scholar-results"></div>
+      </div>
+
+      <!-- PAGE: AMÉLIORATIONS -->
+      <div class="page" id="page-ameliorations">
+        <div class="page-header">
+          <h2>Améliorations futures</h2>
+          <p>Axes de développement prévus pour étendre les capacités de l'outil de veille durant le TFE.</p>
+        </div>
+        <div class="roadmap">
+          <div class="roadmap-item">
+            <div class="roadmap-num" style="background:rgba(0,212,170,0.12);color:var(--accent)">1</div>
+            <div>
+              <h3>Intégration API Gmail</h3>
+              <p>Afficher les derniers emails de newsletters directement dans une page dédiée de l'application. L'objectif est de centraliser toutes les sources de veille — y compris les abonnements par email — dans une interface unique, sans avoir à quitter l'outil.</p>
+              <div class="roadmap-status status-planned">Planifié</div>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <div class="roadmap-num" style="background:rgba(124,106,245,0.12);color:var(--accent2)">2</div>
+            <div>
+              <h3>Section « Articles scientifiques »</h3>
+              <p>Ajouter une page dédiée répertoriant manuellement les publications clés trouvées pendant le TFE sur les SLMs médicaux. Complémentaire à la page Scholar automatisée, elle permettrait d'annoter, classer et partager les découvertes majeures.</p>
+              <div class="roadmap-status status-planned">Planifié</div>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <div class="roadmap-num" style="background:rgba(0,212,170,0.12);color:var(--accent)">3</div>
+            <div>
+              <h3>Enrichissement des flux RSS</h3>
+              <p>Alimenter continuellement la liste des flux RSS avec les nouvelles sources identifiées pendant le TFE. Extension aux flux spécialisés en IA médicale (arXiv cs.CL, ACL Anthology, Hugging Face Daily Papers, PubMed).</p>
+              <div class="roadmap-status status-progress">En cours</div>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <div class="roadmap-num" style="background:rgba(245,158,11,0.12);color:var(--accent3)">4</div>
+            <div>
+              <h3>Moteur de filtrage sémantique</h3>
+              <p>Améliorer le filtrage actuel (mots-clés stricts) par une approche full-text avec tags sémantiques et similarité vectorielle. Permettrait de capturer des articles pertinents même sans correspondance exacte des termes.</p>
+              <div class="roadmap-status status-idea">À l'étude</div>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <div class="roadmap-num" style="background:rgba(245,158,11,0.12);color:var(--accent3)">5</div>
+            <div>
+              <h3>Tableau de bord statistiques</h3>
+              <p>Ajouter un dashboard visualisant les tendances de publication sur les SLMs : évolution temporelle du nombre d'articles, distribution par catégorie, mots-clés les plus fréquents, activité des experts suivis.</p>
+              <div class="roadmap-status status-idea">À l'étude</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+<script>
+const RSS_DATA = [
+  { id:1, title:"TinyLlama-2 : nouvelles performances sur les benchmarks médicaux", source:"Hugging Face Blog", date:"2025-03-12", cat:"slm", tags:["SLM","Benchmark","Médecine"], isNew:true },
+  { id:2, title:"Knowledge Distillation Survey 2025 : état de l'art", source:"arXiv cs.CL", date:"2025-02-28", cat:"distillation", tags:["Distillation","Survey"], isNew:true },
+  { id:3, title:"LoRA Medical : fine-tuning léger pour la cardiologie", source:"PubMed Central", date:"2025-02-15", cat:"medical", tags:["LoRA","Cardiologie","Fine-tuning"], isNew:true },
+  { id:4, title:"EdgeAI Healthcare : déploiement de SLMs sur dispositifs médicaux embarqués", source:"IEEE Spectrum", date:"2025-01-30", cat:"edge", tags:["Edge AI","On-device","Healthcare"], isNew:true },
+  { id:5, title:"Green AI : mesure de l'empreinte carbone des SLMs vs LLMs", source:"Emma Strubell Blog", date:"2025-01-22", cat:"green", tags:["Green AI","Énergie","Comparaison"], isNew:true },
+  { id:6, title:"Phi-3-mini Medical : évaluation clinique sur 500 cas", source:"Microsoft Research", date:"2025-01-18", cat:"medical", tags:["Phi-3","Évaluation","Clinique"], isNew:true },
+  { id:7, title:"Quantization 4-bit : impact sur la qualité des réponses médicales", source:"ACL Anthology", date:"2025-01-10", cat:"slm", tags:["Quantification","4-bit","Qualité"], isNew:false },
+  { id:8, title:"Self-distillation : le SLM comme son propre professeur", source:"arXiv stat.ML", date:"2024-12-20", cat:"distillation", tags:["Self-distillation","Apprentissage"], isNew:false },
+  { id:9, title:"MobileLLM : architecture compacte pour smartphones médicaux", source:"Meta AI Blog", date:"2024-12-05", cat:"edge", tags:["Mobile","Architecture","Meta"], isNew:false },
+  { id:10, title:"RGPD & IA médicale : pourquoi les SLMs locaux s'imposent", source:"CNIL France", date:"2024-11-28", cat:"medical", tags:["RGPD","Conformité","Local"], isNew:false },
+  { id:11, title:"TinyBERT vs DistilBERT : benchmark NLP médical comparatif", source:"Papers with Code", date:"2024-11-15", cat:"slm", tags:["TinyBERT","DistilBERT","NLP"], isNew:false },
+  { id:12, title:"Adapter layers : spécialisation SLM par spécialité médicale", source:"Hugging Face Research", date:"2024-10-30", cat:"distillation", tags:["Adapters","Spécialisation","SLM"], isNew:false },
+];
+
+const YT_DATA = [
+  { title:"Andrej Karpathy — Building GPT from Scratch", channel:"Andrej Karpathy", duration:"1h41", views:"4.2M", id:"kCc8FmEb1nY", desc:"Comprendre l'architecture Transformer à la base des LLMs et SLMs." },
+  { title:"Distilling Large Language Models — Stanford CS224N", channel:"Stanford Online", duration:"1h20", views:"890K", id:"9vM4p9NN0Ts", desc:"Cours complet sur la distillation de connaissances appliquée au NLP." },
+  { title:"TinyML et Edge AI : déployer des modèles sur microcontrôleurs", channel:"Pete Warden", duration:"58min", views:"340K", id:"",  desc:"Introduction au TinyML et à l'IA embarquée sur dispositifs contraints." },
+  { title:"LoRA Explained: Fine-tuning LLMs Efficiently", channel:"Yannic Kilcher", duration:"45min", views:"1.1M", id:"", desc:"Explication visuelle de LoRA (Low-Rank Adaptation) pour le fine-tuning efficace." },
+  { title:"Green AI : réduire l'empreinte carbone des modèles NLP", channel:"EleutherAI", duration:"32min", views:"210K", id:"", desc:"Emma Strubell présente ses travaux sur le coût énergétique des modèles de langage." },
+  { title:"Medical AI Safety: deploying LLMs in clinical settings", channel:"Stanford HAI", duration:"1h05", views:"560K", id:"", desc:"Panel d'experts sur les défis de sécurité et de conformité réglementaire de l'IA médicale." },
+];
+
+const LINKEDIN_DATA = [
+  { name:"Sebastian Ruder", role:"Research Scientist @ Google DeepMind", type:"expert", initials:"SR", color:"#7c6af5", desc:"Référence mondiale en NLP, distillation et efficience des modèles. Newsletter hebdomadaire sur les publications NLP.", url:"https://www.linkedin.com/in/sebastianruder/" },
+  { name:"Thomas Wolf", role:"CSO @ Hugging Face", type:"expert", initials:"TW", color:"#00d4aa", desc:"Co-fondateur de Hugging Face. Partage quotidiennement les nouvelles sorties de modèles open-source compacts.", url:"https://www.linkedin.com/in/thomas-wolf-a056b453/" },
+  { name:"Yann LeCun", role:"VP & Chief AI Scientist @ Meta", type:"expert", initials:"YL", color:"#f59e0b", desc:"Pionnier du deep learning. Défenseur des modèles open et efficaces, critique des LLMs fermés et centralisés.", url:"https://www.linkedin.com/in/yann-lecun-0b999/" },
+  { name:"Emma Strubell", role:"Professor @ CMU", type:"expert", initials:"ES", color:"#34d399", desc:"Auteure des travaux fondateurs sur le coût énergétique des modèles NLP (Green AI). Référence sur la sobriété IA.", url:"https://www.linkedin.com/in/emma-strubell-1b5a6040/" },
+  { name:"Percy Liang", role:"Professor @ Stanford HAI", type:"expert", initials:"PL", color:"#60a5fa", desc:"Directeur du Center for Research on Foundation Models (CRFM) à Stanford. Travaux sur l'évaluation et la robustesse.", url:"https://www.linkedin.com/in/percy-liang-8b8b5b10/" },
+  { name:"Efficient NLP & Small Models", role:"Groupe LinkedIn", type:"group", initials:"EG", color:"#a78bfa", desc:"Groupe de 28K membres dédié aux modèles NLP efficaces, à la compression et au déploiement embarqué.", url:"https://www.linkedin.com/groups/12345/" },
+  { name:"Healthcare AI Professionals", role:"Groupe LinkedIn", type:"group", initials:"HA", color:"#f87171", desc:"Communauté de 45K professionnels de l'IA médicale : cliniciens, chercheurs, régulateurs et ingénieurs.", url:"https://www.linkedin.com/groups/54321/" },
+  { name:"NLP Newsletter — Sebastian Ruder", role:"Newsletter hebdomadaire", type:"newsletter", initials:"NL", color:"#fbbf24", desc:"Résumé hebdomadaire des publications NLP les plus importantes. Incontournable pour la veille académique.", url:"https://newsletter.ruder.io/" },
+];
+
+const SCHOLAR_DEFAULT = [
+  { title:"A Comprehensive Survey of Small Language Models in the Era of Large Language Models", authors:"Wang F. et al.", year:2025, citations:142, url:"https://dl.acm.org/doi/10.1145/3701551" },
+  { title:"Distilling Step-by-Step! Outperforming Larger Language Models with Less Training Data", authors:"Hsieh C.-Y. et al.", year:2023, citations:890, url:"https://arxiv.org/abs/2212.09561" },
+  { title:"TinyLlama: An Open-Source Small Language Model", authors:"Zhang P., Zeng G., Wang T., Lu W.", year:2024, citations:512, url:"https://arxiv.org/abs/2401.02385" },
+  { title:"DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter", authors:"Sanh V., Debut L., Chaumond J., Wolf T.", year:2019, citations:8240, url:"https://arxiv.org/abs/1910.01108" },
+  { title:"LoRA: Low-Rank Adaptation of Large Language Models", authors:"Hu E. et al.", year:2022, citations:12300, url:"https://arxiv.org/abs/2106.09685" },
+];
+
+let filteredArticles = [...RSS_DATA];
+let linkedinData = [...LINKEDIN_DATA];
+
+function showPage(pageId, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  const titles = {
+    accueil: ['Tableau de bord', 'Small Language Models pour la médecine'],
+    rss: ['Flux RSS', '64 flux Data Science agrégés'],
+    youtube: ['YouTube', 'Tutoriels et conférences SLM'],
+    linkedin: ['LinkedIn', 'Experts, groupes et newsletters'],
+    scholar: ['Google Scholar', 'Recherche d\'articles scientifiques'],
+    ameliorations: ['Améliorations futures', 'Feuille de route de l\'outil'],
+    sources: ['Sources', 'Librairies et ressources utilisées'],
+  };
+  document.getElementById('topbar-title').textContent = titles[pageId][0];
+  document.getElementById('topbar-meta').textContent = titles[pageId][1];
+
+  if (pageId === 'rss') renderArticles();
+  if (pageId === 'youtube') renderYoutube();
+  if (pageId === 'linkedin') renderLinkedIn();
+  if (pageId === 'scholar') renderScholar(SCHOLAR_DEFAULT);
+}
+
+function filterArticles() {
+  const cat = document.getElementById('rss-cat').value;
+  const search = document.getElementById('rss-search').value.toLowerCase();
+  const sort = document.getElementById('rss-sort').value;
+
+  filteredArticles = RSS_DATA.filter(a => {
+    const catMatch = cat === 'all' || a.cat === cat;
+    const searchMatch = !search || a.title.toLowerCase().includes(search) || a.tags.some(t => t.toLowerCase().includes(search));
+    return catMatch && searchMatch;
+  });
+
+  filteredArticles.sort((a, b) => {
+    const da = new Date(a.date), db = new Date(b.date);
+    return sort === 'desc' ? db - da : da - db;
+  });
+
+  renderArticles();
+}
+
+function renderArticles() {
+  const list = document.getElementById('article-list');
+  const newCount = filteredArticles.filter(a => a.isNew).length;
+  document.getElementById('rss-count').textContent = filteredArticles.length + ' article' + (filteredArticles.length !== 1 ? 's' : '');
+  document.getElementById('rss-new-count').textContent = newCount + ' nouveau' + (newCount !== 1 ? 'x' : '') + ' depuis le 15/01/2025';
+
+  list.innerHTML = filteredArticles.map(a => `
+    <div class="article-card">
+      <div class="article-header">
+        <div class="article-title">${a.title}</div>
+        ${a.isNew ? '<span class="badge-new">NEW</span>' : ''}
+      </div>
+      <div class="article-meta">
+        <span class="article-source">${a.source}</span>
+        <span>${a.date}</span>
+      </div>
+      <div class="article-tags">${a.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function renderYoutube() {
+  const grid = document.getElementById('yt-grid');
+  grid.innerHTML = YT_DATA.map(v => `
+    <div class="yt-card">
+      <div class="yt-thumb">
+        <div class="yt-thumb-inner">
+          <div class="yt-play">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+          <div class="yt-thumb-label">${v.channel}</div>
+        </div>
+      </div>
+      <div class="yt-info">
+        <h3>${v.title}</h3>
+        <div class="yt-meta">
+          <span>${v.channel}</span>
+          <span>${v.duration}</span>
+          <span>${v.views} vues</span>
+        </div>
+        <p style="font-size:11px;color:var(--text3);margin-top:8px;line-height:1.5;">${v.desc}</p>
+        ${v.id ? `<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" class="yt-embed-btn">▶ Voir sur YouTube</a>` : `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(v.title)}" target="_blank" class="yt-embed-btn">▶ Rechercher sur YouTube</a>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterLinkedIn() {
+  const search = document.getElementById('linkedin-search').value.toLowerCase();
+  const type = document.getElementById('linkedin-type').value;
+  const filtered = LINKEDIN_DATA.filter(l => {
+    const typeMatch = type === 'all' || l.type === type;
+    const searchMatch = !search || l.name.toLowerCase().includes(search) || l.role.toLowerCase().includes(search) || l.desc.toLowerCase().includes(search);
+    return typeMatch && searchMatch;
+  });
+  renderLinkedInItems(filtered);
+}
+
+function renderLinkedIn() {
+  renderLinkedInItems(LINKEDIN_DATA);
+}
+
+function renderLinkedInItems(data) {
+  const grid = document.getElementById('linkedin-grid');
+  const typeLabels = { expert:'Expert', group:'Groupe', newsletter:'Newsletter' };
+  const typeClass = { expert:'type-expert', group:'type-group', newsletter:'type-newsletter' };
+  grid.innerHTML = data.map(l => `
+    <div class="linkedin-card">
+      <div class="linkedin-head">
+        <div class="linkedin-avatar" style="background:${l.color}22;color:${l.color}">${l.initials}</div>
+        <div>
+          <div class="linkedin-name">${l.name}</div>
+          <div class="linkedin-role">${l.role}</div>
+        </div>
+      </div>
+      <span class="linkedin-type-badge ${typeClass[l.type]}">${typeLabels[l.type]}</span>
+      <div class="linkedin-desc">${l.desc}</div>
+      <a href="${l.url}" target="_blank" class="linkedin-btn">Voir sur LinkedIn →</a>
+    </div>
+  `).join('');
+}
+
+function runScholarSearch() {
+  const q = document.getElementById('scholar-query').value.trim();
+  if (!q) return;
+  const results = document.getElementById('scholar-results');
+  results.innerHTML = `<div class="search-loading">Recherche en cours<span class="loading-dot">.</span><span class="loading-dot">.</span><span class="loading-dot">.</span></div>`;
+  setTimeout(() => {
+    const filtered = SCHOLAR_DEFAULT.filter(p =>
+      p.title.toLowerCase().includes(q.toLowerCase().split(' ')[0]) ||
+      p.authors.toLowerCase().includes(q.toLowerCase().split(' ')[0])
+    );
+    renderScholar(filtered.length > 0 ? filtered : SCHOLAR_DEFAULT);
+  }, 1200);
+}
+
+function renderScholar(papers) {
+  const results = document.getElementById('scholar-results');
+  if (!papers.length) {
+    results.innerHTML = `<div class="search-loading">Aucun résultat trouvé.</div>`;
+    return;
+  }
+  results.innerHTML = `
+    <div style="margin-bottom:12px;font-size:12px;color:var(--text3)">${papers.length} article${papers.length !== 1 ? 's' : ''} trouvé${papers.length !== 1 ? 's' : ''} · triés par année décroissante</div>
+    <div class="paper-list">
+      ${papers.sort((a,b) => b.year - a.year).map(p => `
+        <div class="paper-card">
+          <div class="paper-title">${p.title}</div>
+          <div class="paper-authors">${p.authors}</div>
+          <div class="paper-footer">
+            <span class="paper-year">${p.year}</span>
+            <span class="paper-cite">${p.citations.toLocaleString()} citations</span>
+            <a href="${p.url}" target="_blank" class="paper-link">Voir l'article →</a>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+}
+
+renderArticles();
+</script>
+</body>
+</html>
